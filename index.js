@@ -15,7 +15,6 @@ const riderRoutes = require('./routes/riders');
 const trackingRoutes = require('./routes/trackings');
 
 const app = express();
-const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(express.json());
@@ -26,35 +25,45 @@ app.get('/', (req, res) => {
     res.send('zap is shifting shifting!')
 });
 
-// Initialize database and start server
-async function startServer() {
-    try {
-        // Connect to database
-        const { collections } = await connectDatabase();
-        console.log('Connected to MongoDB successfully');
+// Initialize database and attach routes (called once and cached)
+let isInitialized = false;
 
-        // Attach collections to all requests
-        app.use(attachCollections(collections));
+async function initialize() {
+    if (isInitialized) return;
+    isInitialized = true;
 
-        // Initialize models and controllers
-        const models = initializeModels(collections);
-        const controllers = initializeControllers(models, collections);
+    // Connect to database
+    const { collections } = await connectDatabase();
+    console.log('Connected to MongoDB successfully');
 
-        // Register all routes
-        userRoutes(app, controllers);
-        parcelRoutes(app, controllers);
-        paymentRoutes(app, controllers);
-        riderRoutes(app, controllers);
-        trackingRoutes(app, controllers);
+    // Attach collections to all requests
+    app.use(attachCollections(collections));
 
-        // Start server
-        app.listen(port, () => {
-            console.log(`Server listening on port ${port}`)
-        });
-    } catch (error) {
-        console.error('Failed to start server:', error);
-        process.exit(1);
-    }
+    // Initialize models and controllers
+    const models = initializeModels(collections);
+    const controllers = initializeControllers(models, collections);
+
+    // Register all routes
+    userRoutes(app, controllers);
+    parcelRoutes(app, controllers);
+    paymentRoutes(app, controllers);
+    riderRoutes(app, controllers);
+    trackingRoutes(app, controllers);
 }
 
-startServer();
+// Initialize on startup (non-blocking for Vercel)
+initialize().catch(err => {
+    console.error('Initialization error:', err);
+    isInitialized = false;
+});
+
+// For local development
+if (process.env.NODE_ENV !== 'production') {
+    const port = process.env.PORT || 3000;
+    app.listen(port, () => {
+        console.log(`Server listening on port ${port}`)
+    });
+}
+
+// Export for Vercel serverless
+module.exports = app;
