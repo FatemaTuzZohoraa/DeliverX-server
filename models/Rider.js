@@ -15,6 +15,10 @@ class RiderModel {
         return await this.collection.findOne(query);
     }
 
+    async findByEmail(email) {
+        return await this.collection.findOne({ email });
+    }
+
     async create(riderData) {
         riderData.status = 'pending';
         riderData.createdAt = new Date();
@@ -39,6 +43,11 @@ class RiderModel {
             $set: { workStatus }
         };
         return await this.collection.updateOne(query, updatedDoc);
+    }
+
+    async deleteById(id) {
+        const query = { _id: new ObjectId(id) };
+        return await this.collection.deleteOne(query);
     }
 }
 

@@ -23,10 +23,9 @@ const verifyAdmin = async (req, res, next) => {
     if (!req.collections) {
         return res.status(500).send({ message: 'Database collections not available' });
     }
-    const { userCollection } = req.collections;
     const email = req.decoded_email;
     const query = { email };
-    const user = await userCollection.findOne(query);
+    const user = await req.collections.users.findOne(query);
 
     if (!user || user.role !== 'admin') {
         return res.status(403).send({ message: 'forbidden access' });
@@ -39,10 +38,9 @@ const verifyRider = async (req, res, next) => {
     if (!req.collections) {
         return res.status(500).send({ message: 'Database collections not available' });
     }
-    const { userCollection } = req.collections;
     const email = req.decoded_email;
     const query = { email };
-    const user = await userCollection.findOne(query);
+    const user = await req.collections.users.findOne(query);
 
     if (!user || user.role !== 'rider') {
         return res.status(403).send({ message: 'forbidden access' });

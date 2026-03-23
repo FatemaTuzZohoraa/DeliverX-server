@@ -79,9 +79,28 @@ class RiderController {
         }
     }
 
+    async getRiderByEmail(req, res) {
+        try {
+            const { email } = req.query;
+            const result = await this.Rider.findByEmail(email);
+            res.send(result || {});
+        } catch (error) {
+            res.status(500).send({ message: 'Error fetching rider', error: error.message });
+        }
+    }
+
     async createRider(req, res) {
         try {
             const rider = req.body;
+
+            // Prevent duplicate applications from the same email
+            const existing = await this.Rider.findByEmail(rider.email);
+            if (existing) {
+                return res.status(409).send({
+                    message: `An application with this email already exists (status: ${existing.status}).`
+                });
+            }
+
             const result = await this.Rider.create(rider);
             res.send(result);
         } catch (error) {
@@ -104,6 +123,16 @@ class RiderController {
             res.send(result);
         } catch (error) {
             res.status(500).send({ message: 'Error updating rider status', error: error.message });
+        }
+    }
+
+    async deleteRider(req, res) {
+        try {
+            const id = req.params.id;
+            const result = await this.Rider.deleteById(id);
+            res.send(result);
+        } catch (error) {
+            res.status(500).send({ message: 'Error deleting rider', error: error.message });
         }
     }
 }

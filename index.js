@@ -25,36 +25,63 @@ app.get("/", (req, res) => {
   res.send("zap is shifting shifting!");
 });
 
-// Initialize database and attach routes (called once and cached)
-let isInitialized = false;
+// --- Vercel-safe initialization ---
+// Store the init promise so every request can await it
+let initPromise = null;
+let innerRouter = null;
 
 async function initialize() {
-  if (isInitialized) return;
-  isInitialized = true;
-
-  // Connect to database
   const { collections } = await connectDatabase();
   console.log("Connected to MongoDB successfully");
 
-  // Attach collections to all requests
-  app.use(attachCollections(collections));
+  // Create a fresh router for all API routes
+  const router = express.Router();
+
+  // Attach collections middleware to this router
+  router.use(attachCollections(collections));
 
   // Initialize models and controllers
   const models = initializeModels(collections);
   const controllers = initializeControllers(models, collections);
 
-  // Register all routes
-  userRoutes(app, controllers);
-  parcelRoutes(app, controllers);
-  paymentRoutes(app, controllers);
-  riderRoutes(app, controllers);
-  trackingRoutes(app, controllers);
+  // Register all routes on the router
+  userRoutes(router, controllers);
+  parcelRoutes(router, controllers);
+  paymentRoutes(router, controllers);
+  riderRoutes(router, controllers);
+  trackingRoutes(router, controllers);
+
+  innerRouter = router;
 }
 
-// Initialize on startup (non-blocking for Vercel)
-initialize().catch((err) => {
+// Kick off initialization immediately
+initPromise = initialize().catch((err) => {
   console.error("Initialization error:", err);
-  isInitialized = false;
+  initPromise = null;
+});
+
+// This middleware ensures init is done before routing any API request
+app.use(async (req, res, next) => {
+  try {
+    // If init failed previously, retry
+    if (!initPromise) {
+      initPromise = initialize().catch((err) => {
+        console.error("Initialization retry error:", err);
+        initPromise = null;
+        throw err;
+      });
+    }
+    await initPromise;
+
+    // Delegate to the initialized router
+    if (innerRouter) {
+      innerRouter(req, res, next);
+    } else {
+      res.status(503).json({ error: "Server is still initializing" });
+    }
+  } catch (err) {
+    res.status(500).json({ error: "Server initialization failed" });
+  }
 });
 
 // For local development

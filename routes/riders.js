@@ -6,6 +6,9 @@ function riderRoutes(app, controllers) {
     // Get all riders
     app.get('/riders', verifyFBToken, (req, res) => riderController.getAllRiders(req, res));
 
+    // Get a single rider by email (used to check duplicate applications)
+    app.get('/riders/by-email', verifyFBToken, (req, res) => riderController.getRiderByEmail(req, res));
+
     // Get delivery stats per day (rider only)
     app.get('/riders/delivery-per-day', verifyFBToken, verifyRider, (req, res) => riderController.getDeliveryPerDay(req, res));
 
@@ -14,6 +17,9 @@ function riderRoutes(app, controllers) {
 
     // Update rider status (admin only)
     app.patch('/riders/:id', verifyFBToken, verifyAdmin, (req, res) => riderController.updateRiderStatus(req, res));
+
+    // Delete a rider (admin only)
+    app.delete('/riders/:id', verifyFBToken, verifyAdmin, (req, res) => riderController.deleteRider(req, res));
 }
 
 module.exports = riderRoutes;

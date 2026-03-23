@@ -1,9 +1,9 @@
-const stripe = require('stripe')(process.env.STRIPE_SECRET);
 const { ObjectId } = require('mongodb');
 const { logTracking } = require('../middleware/logging');
 
 class PaymentController {
     constructor(models, collections) {
+        this.stripe = require('stripe')(process.env.STRIPE_SECRET);
         this.Payment = models.Payment;
         this.Parcel = models.Parcel;
         this.collections = collections;
@@ -13,7 +13,7 @@ class PaymentController {
         try {
             const parcelInfo = req.body;
             const amount = parseInt(parcelInfo.cost) * 100;
-            const session = await stripe.checkout.sessions.create({
+            const session = await this.stripe.checkout.sessions.create({
                 line_items: [
                     {
                         price_data: {
@@ -45,7 +45,7 @@ class PaymentController {
     async handlePaymentSuccess(req, res) {
         try {
             const sessionId = req.query.session_id;
-            const session = await stripe.checkout.sessions.retrieve(sessionId);
+            const session = await this.stripe.checkout.sessions.retrieve(sessionId);
 
             const transactionId = session.payment_intent;
             const paymentExist = await this.Payment.findByTransactionId(transactionId);
